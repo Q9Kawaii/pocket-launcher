@@ -74,7 +74,7 @@ const pendingAcks = new Map(); // press mid -> { b, timer }
 const dblTimers = new Map(); // button id -> timer
 
 // ---------- UI ----------
-const STATUS_TEXT = { off: "Disconnected", wait: "Connecting…", pcoff: "PC offline", on: "Connected" };
+const STATUS_TEXT = { off: "Disconnected", wait: "Connecting...", pcoff: "PC offline", on: "Connected" };
 
 function setStatus(s) {
   status = s;
@@ -85,7 +85,7 @@ function setStatus(s) {
   btn.textContent = wantConnected ? "Disconnect" : "Connect";
   btn.classList.toggle("active", wantConnected);
   $("empty").textContent = wantConnected
-    ? (pcOnline === false ? "Your PC is offline. Start PocketLauncher on it." : "Waiting for your buttons…")
+    ? (pcOnline === false ? "Your PC is offline. Start PocketLauncher on it." : "Waiting for your buttons...")
     : "Tap Connect to load your buttons.";
 }
 
@@ -116,7 +116,7 @@ function renderButtons() {
     if (b.double) {
       const d = document.createElement("span");
       d.className = "dbl";
-      d.textContent = "2×";
+      d.textContent = "2x";
       el.appendChild(d);
     }
     el.addEventListener("click", () => onTap(b));
@@ -305,7 +305,7 @@ function handleMessage(msg) {
       pendingAcks.delete(msg.re);
       markPending(p.b, false);
     }
-    if (msg.ok === true) toast("✓ Done", "ok");
+    if (msg.ok === true) toast("Done", "ok");
     else toast(typeof msg.err === "string" && msg.err ? msg.err : "Failed", "bad");
   }
 }
@@ -372,7 +372,7 @@ async function init() {
     const p = parseLink(location.hash);
     if (p) {
       localStorage.setItem(STORE_KEY, JSON.stringify(p));
-      toast("Paired ✓", "ok");
+      toast("Paired", "ok");
       $("paired-note").hidden = false;
     }
     history.replaceState(null, "", location.pathname + location.search);
@@ -393,7 +393,7 @@ async function init() {
     try { await setPairing(p); } catch (_) { err.textContent = "Could not use that key."; err.hidden = false; return; }
     $("paired-note").hidden = false;
     showView();
-    toast("Paired ✓", "ok");
+    toast("Paired", "ok");
   });
 
   $("connect-btn").addEventListener("click", () => {
