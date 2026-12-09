@@ -50,8 +50,11 @@ The secret is in the `#fragment`, so browsers never send it to any server.
 - Receiver MUST reject (silently drop + log) when:
   - decryption fails
   - `from` is not the other side (PC accepts only `from:"phone"`, phone accepts only `from:"pc"`)
-  - `|now - ts| > 60000`
-  - `mid` was already seen in the last 2 minutes (keep a small seen-set)
+  - `mid` was already seen (PC: for the lifetime of the current session id; phone: last 10 minutes)
+  - (PC only) a `press` whose `sid` is not the PC's current session id. The PC then re-sends `buttons`
+    and replies `ack` with `ok:false, retry:true, sid:<current>`; the phone retries the press once.
+- Device clocks are NOT used for freshness (phones and PCs often disagree by minutes). `ts` is
+  informational only. The PC picks a random session id at start-up and rotates it after 5000 messages.
 
 ### Test vector (both implementations must reproduce this)
 
@@ -105,10 +108,10 @@ Relay rules:
 
 Phone -> PC:
 - `{"t":"hello"}` - sent right after connecting and after every `pc_online`.
-- `{"t":"press","b":"<buttonId>","m":"single"|"double"}`
+- `{"t":"press","b":"<buttonId>","m":"single"|"double","sid":"<session id from buttons>"}`
 
 PC -> Phone:
-- `{"t":"buttons","list":[{"id":"yt","label":"YouTube","icon":"youtube","double":true}]}`
+- `{"t":"buttons","sid":"<session id>","list":[{"id":"yt","label":"YouTube","icon":"youtube","double":true}]}`
   - Sent in reply to `hello`, and broadcast whenever the button config changes.
   - Only **enabled** buttons are sent. `double` tells the phone whether the button has a double-tap action.
   - `icon` is one of: `youtube`, `discord`, `riot`, `steam`, `web`, `app`.
