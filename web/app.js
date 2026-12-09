@@ -5,8 +5,7 @@ const HINT_KEY = "pl-a2hs-dismissed";
 const IDLE_MS = 10 * 60 * 1000;
 const DOUBLE_MS = 280;
 const ACK_TIMEOUT_MS = 4000;
-const MAX_SKEW_MS = 60000;
-const SEEN_TTL_MS = 120000;
+const SEEN_TTL_MS = 10 * 60 * 1000;
 const PING_MS = 30000;
 const PONG_MS = 10000;
 
@@ -69,6 +68,7 @@ let pingTimer = null;
 let pongTimer = null;
 let idleTimer = null;
 let buttons = [];
+let sid = ""; // session id from the PC; sent with every press
 const seen = new Map(); // mid -> ts seen
 const pendingAcks = new Map(); // press mid -> { b, timer }
 const dblTimers = new Map(); // button id -> timer
@@ -283,7 +283,6 @@ async function onFrame(data) {
   }
   if (!msg || msg.from !== "pc") { console.warn("dropped frame: bad sender"); return; }
   const now = Date.now();
-  if (typeof msg.ts !== "number" || Math.abs(now - msg.ts) > MAX_SKEW_MS) { console.warn("dropped frame: stale"); return; }
   if (typeof msg.mid !== "string") return;
   for (const [m, t] of seen) if (now - t > SEEN_TTL_MS) seen.delete(m);
   if (seen.has(msg.mid)) { console.warn("dropped frame: replay"); return; }
@@ -296,6 +295,7 @@ function handleMessage(msg) {
     buttons = msg.list
       .filter((b) => b && typeof b.id === "string" && typeof b.label === "string")
       .map((b) => ({ id: b.id, label: b.label, icon: typeof b.icon === "string" ? b.icon : "app", double: b.double === true }));
+    if (typeof msg.sid === "string") sid = msg.sid;
     setPcOnline(true);
     renderButtons();
   } else if (msg.t === "ack") {
@@ -304,6 +304,9 @@ function handleMessage(msg) {
       clearTimeout(p.timer);
       pendingAcks.delete(msg.re);
       markPending(p.b, false);
+      // The PC started a new session: it already sent the new id, so retry once.
+      if (msg.retry === true && typeof msg.sid === "string") sid = msg.sid;
+      if (msg.retry === true && !p.retried) { press(p.b, p.m, true); return; }
     }
     if (msg.ok === true) toast("Done", "ok");
     else toast(typeof msg.err === "string" && msg.err ? msg.err : "Failed", "bad");
@@ -334,9 +337,9 @@ function onTap(b) {
   }
 }
 
-async function press(id, mode) {
+async function press(id, mode, retried) {
   markPending(id, true);
-  const mid = await sendApp({ t: "press", b: id, m: mode });
+  const mid = await sendApp({ t: "press", b: id, m: mode, sid: sid });
   if (!mid) {
     markPending(id, false);
     toast("Not connected", "bad");
@@ -347,7 +350,7 @@ async function press(id, mode) {
     markPending(id, false);
     toast("No response", "bad");
   }, ACK_TIMEOUT_MS);
-  pendingAcks.set(mid, { b: id, timer });
+  pendingAcks.set(mid, { b: id, m: mode, retried: !!retried, timer });
 }
 
 function clearPending() {
