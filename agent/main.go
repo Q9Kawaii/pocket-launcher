@@ -169,16 +169,19 @@ func main() {
 		return
 	}
 
-	mutex, already := acquireInstance()
-	if already {
-		if !*flagBackground {
-			if err := callRunning(dd, "/api/show"); err != nil {
-				messageBox("PocketLauncher seems to be running but could not be reached.", appName)
+	// A dev copy with its own data dir may run next to the installed one.
+	if !(*flagNoInstall && *flagDataDir != "") {
+		mutex, already := acquireInstance()
+		if already {
+			if !*flagBackground {
+				if err := callRunning(dd, "/api/show"); err != nil {
+					messageBox("PocketLauncher seems to be running but could not be reached.", appName)
+				}
 			}
+			return
 		}
-		return
+		defer windows.CloseHandle(mutex)
 	}
-	defer windows.CloseHandle(mutex)
 
 	if err := os.MkdirAll(dd, 0o700); err != nil {
 		messageBox("Cannot create data folder: "+err.Error(), appName)
