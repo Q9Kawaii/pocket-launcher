@@ -32,7 +32,7 @@
   function applyState(s, keepButtons) {
     state = s;
     setStatus(s.status, s.paused);
-    $('version').textContent = 'v' + s.version;
+    $('version').textContent = /^v/i.test(s.version) ? s.version : 'v' + s.version;
     $('repo').href = s.repoURL;
     if (!keepButtons) { buttons = s.buttons; render(); }
   }
