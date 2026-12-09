@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src wss: ws:; img-src 'self' data:; style-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Launcher">
+<title>PocketLauncher</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+
+  <!-- Not paired -->
+  <section id="view-unpaired" class="view" hidden>
+    <h1 class="title">PocketLauncher</h1>
+    <div class="card">
+      <p class="lead">Open PocketLauncher on your PC and scan its QR code with your phone camera.</p>
+      <p class="muted">Or paste the pairing link here:</p>
+      <input id="pair-input" class="input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://.../#k=...&amp;r=...">
+      <button id="pair-btn" class="btn primary" type="button">Pair</button>
+      <p id="pair-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Paired -->
+  <section id="view-main" class="view" hidden>
+    <header class="top">
+      <h1 class="title">PocketLauncher</h1>
+      <div id="status" class="pill off" role="status" aria-live="polite">Disconnected</div>
+    </header>
+
+    <p id="paired-note" class="muted center" hidden>Paired &#10003;</p>
+
+    <button id="connect-btn" class="btn connect" type="button">Connect</button>
+
+    <div id="grid" class="grid" aria-label="Buttons"></div>
+    <p id="empty" class="muted center">Tap Connect to load your buttons.</p>
+
+    <div id="a2hs" class="hint" hidden>
+      <span>Tip: add this to your Home Screen. On iPhone tap Share, then "Add to Home Screen".</span>
+      <button id="a2hs-close" class="link" type="button">Got it</button>
+    </div>
+
+    <footer class="foot">
+      <button id="unpair-btn" class="link" type="button">Unpair</button>
+    </footer>
+  </section>
+
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
