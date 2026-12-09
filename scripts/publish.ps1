@@ -24,7 +24,7 @@ Write-Host "Relay: $relayUrl"
 Write-Host "2/6 Creating GitHub repo..." -ForegroundColor Cyan
 $owner = (gh api user -q .login).Trim()
 $webUrl = "https://$($owner.ToLower()).github.io/$RepoName/"
-$readme = Get-Content README.md -Raw
+$readme = Get-Content README.md -Raw -Encoding UTF8
 $readme = $readme -replace "OWNER\.github\.io/REPO", "$($owner.ToLower()).github.io/$RepoName" -replace "OWNER/REPO", "$owner/$RepoName"
 Set-Content README.md $readme -NoNewline -Encoding utf8
 git add README.md
