@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketLauncher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>PocketLauncher</h1>
+    <span id="status" class="pill">...</span>
+  </header>
+
+  <section class="card pair">
+    <img id="qr" alt="Pairing QR code" width="260" height="260">
+    <div class="pair-info">
+      <h2>Pair your phone</h2>
+      <ol>
+        <li>Scan the QR code with your phone camera</li>
+        <li>Tap "Add to Home Screen"</li>
+        <li>Tap Connect</li>
+      </ol>
+      <div class="row">
+        <button id="copy">Copy link</button>
+        <button id="unpair" class="danger">Unpair all phones</button>
+      </div>
+      <p class="hint">Anyone with this QR code or link can control your buttons. Keep it private.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <h2>Buttons</h2>
+      <span id="saved" class="hint"></span>
+    </div>
+    <div id="list"></div>
+    <div id="addbar" class="row">
+      <button id="add-program">+ Program</button>
+      <button id="add-site">+ Website</button>
+    </div>
+    <form id="addform" class="row hidden">
+      <input id="add-label" maxlength="24" placeholder="Label">
+      <input id="add-url" class="grow" placeholder="https://example.com">
+      <button type="submit" class="primary">Add</button>
+      <button type="button" id="add-cancel">Cancel</button>
+    </form>
+    <p id="error" class="error"></p>
+  </section>
+
+  <footer>
+    <label class="switch"><input type="checkbox" id="pause"><span></span> Pause (disconnect from relay)</label>
+    <span class="hint"><span id="version"></span> &middot; <a id="repo" href="#" target="_blank" rel="noopener noreferrer">Project page</a></span>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
