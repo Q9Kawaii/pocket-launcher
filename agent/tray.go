@@ -39,7 +39,7 @@ func refreshTray() {
 	if !trayReady || trayApp == nil {
 		return
 	}
-	systray.SetTooltip(appName + " — " + trayText(trayApp.relay.Status()))
+	systray.SetTooltip(appName + " - " + trayText(trayApp.relay.Status()))
 	if pauseItem != nil {
 		if trayApp.Config().Paused {
 			pauseItem.SetTitle("Resume")
