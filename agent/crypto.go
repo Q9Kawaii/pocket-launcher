@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"sync"
-	"time"
 )
 
 var b64 = base64.RawURLEncoding
@@ -106,27 +105,28 @@ func open(k keys, env envelope) ([]byte, error) {
 	return g.Open(nil, nonce, ct, []byte(k.deviceID))
 }
 
-// seenSet remembers message ids for two minutes to stop replays.
+// seenSet remembers message ids for the current session to stop replays.
 type seenSet struct {
 	mu sync.Mutex
-	m  map[string]time.Time
+	m  map[string]struct{}
 }
 
-func newSeenSet() *seenSet { return &seenSet{m: map[string]time.Time{}} }
+func newSeenSet() *seenSet { return &seenSet{m: map[string]struct{}{}} }
 
-// add returns false if id was already seen recently.
+// add returns false if id was already seen.
 func (s *seenSet) add(id string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	now := time.Now()
-	for k, t := range s.m {
-		if now.Sub(t) > 2*time.Minute {
-			delete(s.m, k)
-		}
-	}
 	if _, ok := s.m[id]; ok {
 		return false
 	}
-	s.m[id] = now
+	s.m[id] = struct{}{}
 	return true
+}
+
+// size returns how many ids are remembered.
+func (s *seenSet) size() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.m)
 }

@@ -34,13 +34,14 @@ type Relay struct {
 	onStatus func()
 
 	mu     sync.Mutex
+	sid    string // session id; presses must carry it (replay protection without clocks)
 	status string
 	cancel context.CancelFunc
 	cur    *session
 }
 
 func newRelay(app *App) *Relay {
-	return &Relay{app: app, seen: newSeenSet(), kick: make(chan struct{}, 1), status: statusOffline}
+	return &Relay{app: app, seen: newSeenSet(), sid: randomID(), kick: make(chan struct{}, 1), status: statusOffline}
 }
 
 func (r *Relay) Status() string {
@@ -255,15 +256,15 @@ func (r *Relay) handleFrame(s *session, data []byte) {
 		From string `json:"from"`
 		B    string `json:"b"`
 		M    string `json:"m"`
+		Sid  string `json:"sid"`
 	}
 	if err := json.Unmarshal(pt, &m); err != nil || m.From != "phone" || m.Mid == "" {
 		logf("dropped frame: bad message")
 		return
 	}
-	if d := time.Now().UnixMilli() - m.Ts; d > 60000 || d < -60000 {
-		logf("dropped frame: stale timestamp")
-		return
-	}
+	// Freshness does not depend on device clocks: every press must carry the
+	// current session id (handed out with the button list), and each message id
+	// is accepted only once per session.
 	if !r.seen.add(m.Mid) {
 		logf("dropped frame: replay")
 		return
@@ -272,8 +273,33 @@ func (r *Relay) handleFrame(s *session, data []byte) {
 	case "hello":
 		r.sendButtons(s)
 	case "press":
+		if m.Sid != r.sessionID() {
+			// Unknown or old session: give the phone the current one and ask it to retry.
+			r.sendButtons(s)
+			r.send(s, "ack", map[string]any{"re": m.Mid, "b": m.B, "ok": false, "err": "Session refreshed", "retry": true, "sid": r.sessionID()})
+			return
+		}
 		go r.handlePress(s, m.Mid, m.B, m.M)
 	}
+	r.maybeRotate()
+}
+
+func (r *Relay) sessionID() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.sid
+}
+
+// maybeRotate starts a new session once many ids are remembered, so memory stays bounded.
+func (r *Relay) maybeRotate() {
+	if r.seen.size() < 5000 {
+		return
+	}
+	r.mu.Lock()
+	r.sid = randomID()
+	r.seen = newSeenSet()
+	r.mu.Unlock()
+	r.BroadcastButtons()
 }
 
 func (r *Relay) handlePress(s *session, mid, id, mode string) {
@@ -330,7 +356,7 @@ func (r *Relay) sendButtons(s *session) {
 			list = append(list, item{b.ID, b.Label, b.Icon, b.Double != nil})
 		}
 	}
-	r.send(s, "buttons", map[string]any{"list": list})
+	r.send(s, "buttons", map[string]any{"list": list, "sid": r.sessionID()})
 }
 
 // BroadcastButtons pushes the current button list to the phones.
