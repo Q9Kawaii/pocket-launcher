@@ -1,7 +1,6 @@
 import { b64uEncode, b64uDecode, randomBytes, deriveKeys, encryptEnvelope, decryptEnvelope } from "./crypto.js";
 
 const STORE_KEY = "pl-pairing-v1";
-const HINT_KEY = "pl-a2hs-dismissed";
 const IDLE_MS = 10 * 60 * 1000;
 const DOUBLE_MS = 280;
 const ACK_TIMEOUT_MS = 4000;
@@ -13,12 +12,12 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- icons (generic glyphs, 24x24 viewBox) ----------
 const ICONS = {
-  youtube: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
-  discord: '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="currentColor"/><circle cx="9" cy="11" r="1.3" fill="#0b0d12"/><circle cx="15" cy="11" r="1.3" fill="#0b0d12"/>',
-  riot: '<path d="M12 2.5c1 3-1.5 4.5-1.5 7 0 1 .6 1.8 1.5 2 .2-1.6 1.2-2.4 2.2-3.5 2.6 2 4.3 4.3 4.3 7.2A5 5 0 0 1 13.5 20h-3A5 5 0 0 1 5.5 15c0-2.4 1.2-4 2.6-5.6.2 1.2.7 1.9 1.4 2.2C8.800 8 10.500 5 12 2.500z" fill="currentColor"/>',
-  steam: '<path d="M7 7h10a5 5 0 0 1 4.800 6.400l-.8 2.700a2.500 2.500 0 0 1-4.200.9L15 15H9l-1.800 2a2.500 2.500 0 0 1-4.200-.9l-.8-2.700A5 5 0 0 1 7 7z" fill="currentColor"/><path d="M7.500 9.500v3M6 11h3" stroke="#0b0d12" stroke-width="1.500" stroke-linecap="round"/><circle cx="16" cy="10.500" r="1" fill="#0b0d12"/><circle cx="18" cy="12.500" r="1" fill="#0b0d12"/>',
-  web: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.800"/><ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M3 12h18" stroke="currentColor" stroke-width="1.800"/>',
-  app: '<rect x="3.500" y="3.500" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.500" y="3.500" width="7" height="7" rx="2" fill="currentColor"/><rect x="3.500" y="13.500" width="7" height="7" rx="2" fill="currentColor"/><rect x="13.500" y="13.500" width="7" height="7" rx="2" fill="currentColor"/>'
+  youtube: '<rect x="3" y="5.500" width="18" height="13" rx="4"/><path d="M10.500 9.500v5l4-2.500z"/>',
+  discord: '<path d="M5 5.500h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M8.500 11h.01M15.500 11h.01"/>',
+  riot: '<path d="M12 3c.6 3-2.200 4.500-2.200 7.200 0 1.200.8 2 2.200 2.300 1.400-.3 2.200-1.100 2.200-2.300 0-.800-.2-1.400-.5-2 2.600 1.600 4.300 3.800 4.300 6.500A6 6 0 0 1 12 21a6 6 0 0 1-6-6c0-3.600 2.600-5.400 3.800-7.600"/>',
+  steam: '<path d="M7 8h10a4.500 4.500 0 0 1 4.400 5.400l-.7 3a2.500 2.500 0 0 1-4.300 1L15 15.500H9L7.600 17.400a2.500 2.500 0 0 1-4.300-1l-.7-3A4.500 4.500 0 0 1 7 8z"/><path d="M8 10.500v3M6.500 12h3M16 11h.01M18 13h.01"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.600 3.800 5.600 3.800 9s-1.300 6.400-3.800 9c-2.500-2.600-3.800-5.600-3.800-9S9.500 5.600 12 3z"/>',
+  app: '<rect x="4" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"/>'
 };
 
 function iconSvg(name) {
@@ -103,12 +102,16 @@ function renderButtons() {
   const grid = $("grid");
   grid.textContent = "";
   $("empty").hidden = buttons.length > 0;
-  for (const b of buttons) {
+  buttons.forEach((b, i) => {
     const el = document.createElement("button");
     el.type = "button";
     el.className = "tile";
     el.dataset.id = b.id;
-    el.innerHTML = iconSvg(b.icon);
+    el.style.setProperty("--i", String(Math.min(i, 12)));
+    const ico = document.createElement("span");
+    ico.className = "ico";
+    ico.innerHTML = iconSvg(b.icon);
+    el.appendChild(ico);
     const lbl = document.createElement("span");
     lbl.className = "lbl";
     lbl.textContent = b.label;
@@ -121,7 +124,7 @@ function renderButtons() {
     }
     el.addEventListener("click", () => onTap(b));
     grid.appendChild(el);
-  }
+  });
 }
 
 function tileFor(id) {
@@ -134,11 +137,83 @@ function showView() {
   $("view-unpaired").hidden = paired;
   $("view-main").hidden = !paired;
   if (paired) {
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-    $("a2hs").hidden = standalone || localStorage.getItem(HINT_KEY) === "1";
     setStatus(status);
     renderButtons();
   }
+  $("unpair-btn").hidden = !paired;
+  updateInstallUi();
+}
+
+// ---------- install (UI only) ----------
+let installEvent = null;
+let installed = false;
+
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+
+function updateInstallUi() {
+  $("install-btn").hidden = installed || isStandalone();
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  updateInstallUi();
+});
+window.addEventListener("appinstalled", () => {
+  installed = true;
+  installEvent = null;
+  closeSheet();
+  updateInstallUi();
+});
+
+const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8.500 7.500 12 4l3.500 3.500M6 11H5.500A1.500 1.500 0 0 0 4 12.500v6A1.500 1.500 0 0 0 5.500 20h13a1.500 1.500 0 0 0 1.500-1.500v-6a1.500 1.500 0 0 0-1.500-1.500H18"/></svg>';
+
+function installGuide() {
+  const ua = navigator.userAgent || "";
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) {
+    if (/CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo/.test(ua)) {
+      return { text: "Open this page in Safari to install." };
+    }
+    return {
+      html: "Tap the Share button " + SHARE_SVG + ", then Add to Home Screen.",
+      extra: "If you do not see it, scroll down in the Share menu."
+    };
+  }
+  if (/Android/.test(ua) && /Firefox/.test(ua)) {
+    return { text: "Open the menu, then Install." };
+  }
+  return { text: "Use your browser menu and choose Install app or Add to Home screen." };
+}
+
+function openSheet() {
+  const g = installGuide();
+  const t = $("sheet-text");
+  if (g.html) t.innerHTML = g.html; else t.textContent = g.text;
+  const x = $("sheet-extra");
+  x.textContent = g.extra || "";
+  x.hidden = !g.extra;
+  $("sheet").hidden = false;
+  $("sheet-close").focus();
+}
+
+function closeSheet() {
+  $("sheet").hidden = true;
+}
+
+async function onInstallClick() {
+  if (installEvent) {
+    const ev = installEvent;
+    installEvent = null;
+    try {
+      ev.prompt();
+      await ev.userChoice;
+    } catch (_) { /* ignore */ }
+    return;
+  }
+  openSheet();
 }
 
 // ---------- connection ----------
@@ -308,6 +383,7 @@ function handleMessage(msg) {
       if (msg.retry === true && typeof msg.sid === "string") sid = msg.sid;
       if (msg.retry === true && !p.retried) { press(p.b, p.m, true); return; }
     }
+    if (p) flash(p.b, msg.ok === true ? "ok" : "bad");
     if (msg.ok === true) toast("Done", "ok");
     else toast(typeof msg.err === "string" && msg.err ? msg.err : "Failed", "bad");
   }
@@ -317,6 +393,17 @@ function handleMessage(msg) {
 function markPending(id, on) {
   const el = tileFor(id);
   if (el) el.classList.toggle("pending", on);
+}
+
+const flashTimers = new Map();
+function flash(id, cls) {
+  const el = tileFor(id);
+  if (!el) return;
+  clearTimeout(flashTimers.get(id));
+  el.classList.remove("ok", "bad");
+  void el.offsetWidth;
+  el.classList.add(cls);
+  flashTimers.set(id, setTimeout(() => el.classList.remove("ok", "bad"), 1400));
 }
 
 function onTap(b) {
@@ -348,6 +435,7 @@ async function press(id, mode, retried) {
   const timer = setTimeout(() => {
     pendingAcks.delete(mid);
     markPending(id, false);
+    flash(id, "bad");
     toast("No response", "bad");
   }, ACK_TIMEOUT_MS);
   pendingAcks.set(mid, { b: id, m: mode, retried: !!retried, timer });
@@ -414,10 +502,10 @@ async function init() {
     showView();
   });
 
-  $("a2hs-close").addEventListener("click", () => {
-    localStorage.setItem(HINT_KEY, "1");
-    $("a2hs").hidden = true;
-  });
+  $("install-btn").addEventListener("click", onInstallClick);
+  $("sheet-close").addEventListener("click", closeSheet);
+  $("sheet").addEventListener("click", (e) => { if (e.target.dataset && e.target.dataset.close) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
   // Reconnect quickly when the page comes back to the foreground.
   document.addEventListener("visibilitychange", () => {
