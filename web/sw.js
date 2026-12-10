@@ -1,8 +1,8 @@
 // App shell cache. Relay traffic (WebSocket) is never touched.
-const CACHE = "pl-shell-v1";
+const CACHE = "pl-shell-v2";
 const SHELL = [
   "./", "index.html", "app.js", "crypto.js", "style.css",
-  "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"
+  "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (e) => {
