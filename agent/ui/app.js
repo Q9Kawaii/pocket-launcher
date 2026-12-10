@@ -24,15 +24,36 @@
   function setStatus(s, paused) {
     var el = $('status');
     var text = { connected: 'Connected to relay', connecting: 'Connecting...', paused: 'Paused', offline: 'Offline' }[s] || s;
-    el.textContent = text;
+    $('status-text').textContent = text;
     el.className = 'pill ' + s;
     $('pause').checked = !!paused;
+  }
+
+  var ICONS = {
+    up: 'M6 15l6-6 6 6',
+    down: 'M6 9l6 6 6-6',
+    del: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3'
+  };
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', ICONS[name]);
+    svg.appendChild(p);
+    return svg;
+  }
+  function setSaved(kind, text) {
+    var e = $('saved');
+    e.className = 'saved' + (kind ? ' ' + kind : '');
+    e.textContent = text;
   }
 
   function applyState(s, keepButtons) {
     state = s;
     setStatus(s.status, s.paused);
-    $('version').textContent = /^v/i.test(s.version) ? s.version : 'v' + s.version;
+    $('version').textContent = /^\d/.test(s.version) ? 'v' + s.version : s.version;
     $('repo').href = s.repoURL;
     if (!keepButtons) { buttons = s.buttons; render(); }
   }
@@ -45,7 +66,7 @@
   }
 
   function save() {
-    $('saved').textContent = 'Saving...';
+    setSaved('busy', 'Saving...');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       var payload = buttons.map(function (b) {
@@ -53,10 +74,10 @@
       });
       api('/api/buttons', { buttons: payload }).then(function (s) {
         showError('');
-        $('saved').textContent = 'Saved';
+        setSaved('ok', 'All changes saved');
         applyState(s, true);
       }).catch(function (e) {
-        $('saved').textContent = '';
+        setSaved('', '');
         showError(e.message);
       });
     }, 250);
@@ -84,38 +105,38 @@
     var list = $('list');
     list.textContent = '';
     buttons.forEach(function (b, i) {
-      var row = el('div', 'btn' + (b.enabled ? '' : ' off'));
+      var missing = !b.action.target;
+      var row = el('div', 'item' + (b.enabled ? '' : ' off'));
       row.appendChild(el('div', 'badge', (b.label || '?').charAt(0)));
-      var main = el('div', 'main');
 
-      var top = el('div', 'row');
+      var info = el('div', 'info');
       var label = el('input', 'label');
       label.maxLength = 24;
       label.value = b.label;
-      label.setAttribute('aria-label', 'Label');
+      label.setAttribute('aria-label', 'Label for ' + b.label);
       label.addEventListener('change', function () {
         b.label = label.value.trim() || b.label;
         label.value = b.label;
         save();
       });
-      top.appendChild(label);
+      info.appendChild(label);
+      var t = el('div', 'target' + (missing ? ' missing' : ''));
+      if (missing) {
+        t.textContent = 'Not found - click Browse';
+      } else {
+        t.appendChild(el('span', 'tag', b.action.type === 'url' ? 'Web' : 'App'));
+        var path = el('span', '', b.action.target);
+        path.style.overflow = 'hidden'; path.style.textOverflow = 'ellipsis';
+        t.title = b.action.target;
+        t.appendChild(path);
+      }
+      info.appendChild(t);
+      row.appendChild(info);
 
-      var sw = el('label', 'switch');
-      var cb = el('input'); cb.type = 'checkbox'; cb.checked = b.enabled;
-      cb.disabled = !b.action.target;
-      cb.addEventListener('change', function () { b.enabled = cb.checked; render(); save(); });
-      sw.appendChild(cb); sw.appendChild(el('span')); sw.appendChild(document.createTextNode(' Enabled'));
-      top.appendChild(sw);
-      main.appendChild(top);
-
-      var missing = !b.action.target;
-      var t = el('div', 'target' + (missing ? ' missing' : ''),
-        missing ? 'Not found \u2014 click Browse' : b.action.target);
-      main.appendChild(t);
-
-      var ctl = el('div', 'row');
+      var opts = el('div', 'opts');
       if (b.action.type === 'program') {
-        var br = el('button', '', 'Browse\u2026');
+        var br = el('button', 'btn-sec', 'Browse...');
+        br.type = 'button';
         br.addEventListener('click', function () {
           showError('');
           br.disabled = true;
@@ -123,9 +144,9 @@
             .catch(function (e) { showError(e.message); })
             .then(function () { br.disabled = false; });
         });
-        ctl.appendChild(br);
+        opts.appendChild(br);
       }
-      var dl = el('label', 'hint', 'Double-tap: ');
+      var dl = el('label', 'dbl', 'Double-tap');
       var sel = el('select');
       [['', 'None'], ['close_tab', 'Close current browser tab']].forEach(function (o) {
         var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op);
@@ -136,23 +157,41 @@
         save();
       });
       dl.appendChild(sel);
-      ctl.appendChild(dl);
+      opts.appendChild(dl);
+      row.appendChild(opts);
 
-      var up = el('button', '', '\u2191'); up.title = 'Move up'; up.disabled = i === 0;
+      var acts = el('div', 'acts');
+      var up = el('button', 'icon-btn'); up.type = 'button'; up.title = 'Move up'; up.setAttribute('aria-label', 'Move ' + b.label + ' up');
+      up.appendChild(icon('up')); up.disabled = i === 0;
       up.addEventListener('click', function () { move(i, -1); });
-      var dn = el('button', '', '\u2193'); dn.title = 'Move down'; dn.disabled = i === buttons.length - 1;
+      var dn = el('button', 'icon-btn'); dn.type = 'button'; dn.title = 'Move down'; dn.setAttribute('aria-label', 'Move ' + b.label + ' down');
+      dn.appendChild(icon('down')); dn.disabled = i === buttons.length - 1;
       dn.addEventListener('click', function () { move(i, 1); });
-      ctl.appendChild(up); ctl.appendChild(dn);
+      acts.appendChild(up); acts.appendChild(dn);
       if (b.custom) {
-        var del = el('button', 'danger', 'Delete');
+        var del = el('button', 'icon-btn danger'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + b.label);
+        del.appendChild(icon('del'));
         del.addEventListener('click', function () { buttons.splice(i, 1); render(); save(); });
-        ctl.appendChild(del);
+        acts.appendChild(del);
       }
-      main.appendChild(ctl);
-      row.appendChild(main);
+      row.appendChild(acts);
+
+      var sw = el('label', 'switch');
+      var cb = el('input'); cb.type = 'checkbox'; cb.checked = b.enabled;
+      cb.disabled = missing;
+      cb.setAttribute('aria-label', 'Enable ' + b.label);
+      cb.addEventListener('change', function () { b.enabled = cb.checked; row.classList.toggle('off', !b.enabled); save(); });
+      sw.appendChild(cb); sw.appendChild(el('span', 'track'));
+      row.appendChild(sw);
+
       list.appendChild(row);
     });
-    if (!buttons.length) list.appendChild(el('p', 'hint', 'No buttons yet.'));
+    if (!buttons.length) {
+      var em = el('div', 'empty');
+      em.appendChild(el('strong', '', 'No buttons yet'));
+      em.appendChild(document.createTextNode('Add a program or website below.'));
+      list.appendChild(em);
+    }
   }
 
   function newId() {
@@ -201,7 +240,7 @@
   });
 
   $('copy').addEventListener('click', function () {
-    var done = function () { $('copy').textContent = 'Copied'; setTimeout(function () { $('copy').textContent = 'Copy link'; }, 1500); };
+    var done = function () { $('copy-text').textContent = 'Copied'; setTimeout(function () { $('copy-text').textContent = 'Copy link'; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(state.link).then(done, function () { showError('Could not copy.'); });
     }

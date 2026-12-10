@@ -3,55 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PocketLauncher</title>
+<meta name="color-scheme" content="dark">
+<title>PocketLauncher Settings</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <header>
-    <h1>PocketLauncher</h1>
-    <span id="status" class="pill">...</span>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="2.5"/><rect x="13" y="2" width="9" height="9" rx="2.5"/><rect x="2" y="13" width="9" height="9" rx="2.5"/><rect x="13" y="13" width="9" height="9" rx="2.5" class="dim"/></svg>
+      <div>
+        <h1>PocketLauncher</h1>
+        <p class="sub">Settings</p>
+      </div>
+    </div>
+    <span id="status" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Checking</span></span>
   </header>
 
-  <section class="card pair">
-    <img id="qr" alt="Pairing QR code" width="260" height="260">
+  <section class="card pair" aria-labelledby="pair-h">
+    <div class="qr-wrap"><img id="qr" alt="Pairing QR code" width="220" height="220"></div>
     <div class="pair-info">
-      <h2>Pair your phone</h2>
-      <ol>
-        <li>Scan the QR code with your phone camera</li>
-        <li>Tap "Add to Home Screen"</li>
-        <li>Tap Connect</li>
+      <h2 id="pair-h">Pair your phone</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><span>Scan the QR code with your phone camera.</span></li>
+        <li><span class="n">2</span><span>Choose Add to Home Screen.</span></li>
+        <li><span class="n">3</span><span>Open the app and tap Connect.</span></li>
       </ol>
       <div class="row">
-        <button id="copy">Copy link</button>
-        <button id="unpair" class="danger">Unpair all phones</button>
+        <button id="copy" class="btn-sec" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <span id="copy-text">Copy link</span>
+        </button>
+        <button id="unpair" class="btn-sec danger" type="button">Unpair all phones</button>
       </div>
-      <p class="hint">Anyone with this QR code or link can control your buttons. Keep it private.</p>
+      <p class="note">Anyone with this QR code or link can control your buttons. Keep it private.</p>
     </div>
   </section>
 
-  <section class="card">
-    <div class="row between">
-      <h2>Buttons</h2>
-      <span id="saved" class="hint"></span>
+  <section class="card" aria-labelledby="btn-h">
+    <div class="card-head">
+      <div>
+        <h2 id="btn-h">Buttons</h2>
+        <p class="sub">Choose what appears on your phone and in what order.</p>
+      </div>
+      <span id="saved" class="saved" role="status" aria-live="polite"></span>
     </div>
-    <div id="list"></div>
-    <div id="addbar" class="row">
-      <button id="add-program">+ Program</button>
-      <button id="add-site">+ Website</button>
+    <div id="list" class="list"></div>
+    <p id="error" class="error" role="alert"></p>
+    <div id="addbar" class="row addbar">
+      <button id="add-program" class="btn-sec" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add program
+      </button>
+      <button id="add-site" class="btn-sec" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add website
+      </button>
     </div>
-    <form id="addform" class="row hidden">
-      <input id="add-label" maxlength="24" placeholder="Label">
-      <input id="add-url" class="grow" placeholder="https://example.com">
-      <button type="submit" class="primary">Add</button>
-      <button type="button" id="add-cancel">Cancel</button>
+    <form id="addform" class="addform hidden">
+      <label class="field"><span>Label</span><input id="add-label" maxlength="24" placeholder="Optional"></label>
+      <label class="field grow"><span>Website address</span><input id="add-url" placeholder="https://example.com"></label>
+      <div class="row">
+        <button type="submit" class="btn-pri">Add website</button>
+        <button type="button" id="add-cancel" class="btn-sec">Cancel</button>
+      </div>
     </form>
-    <p id="error" class="error"></p>
   </section>
 
-  <footer>
-    <label class="switch"><input type="checkbox" id="pause"><span></span> Pause (disconnect from relay)</label>
-    <span class="hint"><span id="version"></span> &middot; <a id="repo" href="#" target="_blank" rel="noopener noreferrer">Project page</a></span>
+  <footer class="foot">
+    <label class="switch"><input type="checkbox" id="pause"><span class="track"></span><span class="sw-text">Pause connection to relay</span></label>
+    <span class="meta"><span id="version"></span><span class="sep" aria-hidden="true"></span><a id="repo" href="#" target="_blank" rel="noopener noreferrer">Project page</a></span>
   </footer>
 </main>
 <script src="app.js"></script>
