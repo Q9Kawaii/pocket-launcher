@@ -174,8 +174,8 @@ func main() {
 		mutex, already := acquireInstance()
 		if already {
 			if !*flagBackground {
-				if err := callRunning(dd, "/api/show"); err != nil {
-					messageBox("PocketLauncher seems to be running but could not be reached.", appName)
+				if err := showRunning(dd); err != nil {
+					messageBox("PocketLauncher is already running but did not respond. Quit it from the tray icon and start it again.", appName)
 				}
 			}
 			return
