@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -11,6 +13,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
@@ -94,14 +97,90 @@ func callRunning(dd, path string) error {
 }
 
 // stopRunning asks a running instance to quit and waits for it to go away.
+// If it does not answer (for example it is still starting up), the installed
+// copy is ended directly so its file can be replaced.
 func stopRunning(dd string) {
 	if !instanceRunning() {
 		return
 	}
-	callRunning(dd, "/api/quit")
-	for i := 0; i < 50 && instanceRunning(); i++ {
+	for i := 0; i < 10; i++ {
+		if callRunning(dd, "/api/quit") == nil {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	for i := 0; i < 25 && instanceRunning(); i++ {
 		time.Sleep(200 * time.Millisecond)
 	}
+	if instanceRunning() {
+		killInstalledCopies()
+		for i := 0; i < 25 && instanceRunning(); i++ {
+			time.Sleep(200 * time.Millisecond)
+		}
+	}
+}
+
+// killInstalledCopies ends processes running from the install location
+// (never the current process).
+func killInstalledCopies() {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(snap)
+	target := filepath.Clean(installedExe())
+	self := uint32(os.Getpid())
+	var pe windows.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	for err = windows.Process32First(snap, &pe); err == nil; err = windows.Process32Next(snap, &pe) {
+		if pe.ProcessID == self || !strings.EqualFold(windows.UTF16ToString(pe.ExeFile[:]), appName+".exe") {
+			continue
+		}
+		h, oerr := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION|windows.PROCESS_TERMINATE, false, pe.ProcessID)
+		if oerr != nil {
+			continue
+		}
+		buf := make([]uint16, 1024)
+		n := uint32(len(buf))
+		if windows.QueryFullProcessImageName(h, 0, &buf[0], &n) == nil &&
+			strings.EqualFold(filepath.Clean(windows.UTF16ToString(buf[:n])), target) {
+			windows.TerminateProcess(h, 0)
+		}
+		windows.CloseHandle(h)
+	}
+}
+
+// sameFile reports whether two files have identical contents.
+func sameFile(a, b string) bool {
+	ha, err1 := fileHash(a)
+	hb, err2 := fileHash(b)
+	return err1 == nil && err2 == nil && ha == hb
+}
+
+func fileHash(p string) (string, error) {
+	f, err := os.Open(p)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// showRunning asks the running instance to open its settings page, retrying
+// briefly in case it is still starting up.
+func showRunning(dd string) error {
+	var err error
+	for i := 0; i < 10; i++ {
+		if err = callRunning(dd, "/api/show"); err == nil {
+			return nil
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return err
 }
 
 // ---- install / update ----
@@ -130,8 +209,24 @@ func copyFile(src, dst string) error {
 }
 
 func runInstall(dd string) {
-	stopRunning(dd)
 	dir, dst := installDir(), installedExe()
+	// Same version already installed (e.g. the download was opened twice):
+	// just bring up the running copy instead of reinstalling it.
+	if sameFile(exePath(), dst) {
+		if instanceRunning() {
+			if showRunning(dd) != nil {
+				messageBox("PocketLauncher is already running. Use the tray icon to open settings.", appName)
+			}
+			return
+		}
+		c := exec.Command(dst)
+		c.Dir = dir
+		if err := c.Start(); err != nil {
+			fatalf("Could not start PocketLauncher: %v", err)
+		}
+		return
+	}
+	stopRunning(dd)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fatalf("Install failed: %v", err)
 	}
@@ -143,7 +238,7 @@ func runInstall(dd string) {
 		time.Sleep(500 * time.Millisecond)
 	}
 	if err != nil {
-		fatalf("Install failed: %v", err)
+		fatalf("PocketLauncher could not be installed because the existing copy is still in use.\n\nQuit PocketLauncher from the tray icon and run the installer again.\n\nDetails: %v", err)
 	}
 
 	if k, _, err := registry.CreateKey(registry.CURRENT_USER, runKeyPath, registry.SET_VALUE); err == nil {
