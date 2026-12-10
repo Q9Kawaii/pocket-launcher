@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src wss: ws:; img-src 'self' data:; style-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d12">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0e12">
+<meta name="description" content="Tap a button on your phone to open an app or page on your PC.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,49 +14,70 @@
 <title>PocketLauncher</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="app">
+<div class="app">
+<main class="content">
 
   <!-- Not paired -->
   <section id="view-unpaired" class="view" hidden>
-    <h1 class="title">PocketLauncher</h1>
-    <div class="card">
+    <header class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h1 class="title">PocketLauncher</h1>
+    </header>
+    <div class="panel">
+      <h2 class="h2">Pair this phone</h2>
       <p class="lead">Open PocketLauncher on your PC and scan its QR code with your phone camera.</p>
-      <p class="muted">Or paste the pairing link here:</p>
+      <label class="label" for="pair-input">Or paste the pairing link</label>
       <input id="pair-input" class="input" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://.../#k=...&amp;r=...">
       <button id="pair-btn" class="btn primary" type="button">Pair</button>
-      <p id="pair-error" class="error" hidden></p>
+      <p id="pair-error" class="error" role="alert" hidden></p>
     </div>
   </section>
 
   <!-- Paired -->
   <section id="view-main" class="view" hidden>
     <header class="top">
-      <h1 class="title">PocketLauncher</h1>
+      <div class="brand">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <h1 class="title">PocketLauncher</h1>
+      </div>
       <div id="status" class="pill off" role="status" aria-live="polite">Disconnected</div>
     </header>
 
-    <p id="paired-note" class="muted center" hidden>Paired</p>
+    <p id="paired-note" class="muted" hidden>Paired</p>
 
     <button id="connect-btn" class="btn connect" type="button">Connect</button>
 
+    <h2 class="section-label">Launchers</h2>
     <div id="grid" class="grid" aria-label="Buttons"></div>
-    <p id="empty" class="muted center">Tap Connect to load your buttons.</p>
-
-    <div id="a2hs" class="hint" hidden>
-      <span>Tip: add this to your Home Screen. On iPhone tap Share, then "Add to Home Screen".</span>
-      <button id="a2hs-close" class="link" type="button">Got it</button>
-    </div>
-
-    <footer class="foot">
-      <button id="unpair-btn" class="link" type="button">Unpair</button>
-    </footer>
+    <p id="empty" class="empty">Tap Connect to load your buttons.</p>
   </section>
 
 </main>
+
+<footer class="foot">
+  <button id="install-btn" class="btn install" type="button" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 19h14"/></svg>
+    <span>Install app</span>
+  </button>
+  <button id="unpair-btn" class="link" type="button" hidden>Unpair this phone</button>
+</footer>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <h2 id="sheet-title" class="h2">Install PocketLauncher</h2>
+    <p id="sheet-text" class="lead"></p>
+    <p id="sheet-extra" class="muted" hidden></p>
+    <button id="sheet-close" class="btn primary" type="button">Close</button>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
